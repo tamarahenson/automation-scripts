@@ -1,0 +1,47 @@
+Vagrant.configure("2") do |config|
+  config.vm.define "docker" do |docker|
+    docker.vm.box = "bento/ubuntu-22.04"
+    docker.vm.hostname = "docker"
+
+    #
+    # Provisioning
+    #
+    docker.vm.provision "shell",
+      path: "scripts/provision-temporal.sh",
+      name: "install_temporal",
+      run: "once"
+
+    #
+    # VM Resources
+    #
+    docker.vm.provider "virtualbox" do |vb|
+      vb.cpus = 4
+      vb.memory = 4096
+      vb.customize ["modifyvm", :id, "--nested-hw-virt", "on"]
+      vb.customize ["modifyvm", :id, "--ioapic", "on"]
+    end
+
+    #
+    # Networking
+    #
+    docker.vm.network :private_network, ip: "192.168.2.12"
+
+    # Temporal Web UI
+    docker.vm.network "forwarded_port", guest: 8088, host: 8088
+                                                   
+    # Prometheus
+    docker.vm.network "forwarded_port", guest: 9090, host: 9090
+
+    # Grafana
+    docker.vm.network "forwarded_port", guest: 3000, host: 3000
+
+    # Temporal gRPC
+    docker.vm.network "forwarded_port", guest: 7233, host: 7233
+
+    #
+    # Storage — correct Vagrant disk API
+    #
+    docker.vm.disk :disk, size: "40GB", primary: true
+  end
+end
+
